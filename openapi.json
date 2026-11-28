@@ -1,0 +1,877 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Food Delivery Delay Prediction",
+    "version": "1.0.0"
+  },
+  "servers": [
+    {
+      "url": "http://127.0.0.1:8000"
+    }
+  ],
+  "paths": {
+    "/v1/order-batches": {
+      "post": {
+        "summary": "Ingest or replay an order batch",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Batch"
+              },
+              "example": {
+                "batch_id": "batch-1",
+                "orders": [
+                  {
+                    "order_id": "ord-1",
+                    "placed_at": "2025-01-06T12:00:00Z",
+                    "original_promised_at": "2025-01-06T12:35:00Z",
+                    "source_updated_at": "2025-01-06T12:00:00Z",
+                    "status": "open"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Batch receipt",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BatchReceipt"
+                },
+                "example": {
+                  "batch_id": "batch-1",
+                  "inserted": 1,
+                  "updated": 0,
+                  "unchanged": 0,
+                  "rejected": 0,
+                  "rejections": []
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed batch envelope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Different content for the same batch ID",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Body size exceeds limit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The host or browser origin is outside the local server address",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "A nonempty request body must use application/json",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/orders/{order_id}/delay-predictions": {
+      "post": {
+        "summary": "Score an open order or return its existing score",
+        "parameters": [
+          {
+            "name": "order_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "model_version": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required": []
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Existing score",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Prediction"
+                },
+                "example": {
+                  "order_id": "ord-1",
+                  "model_version": "example-version",
+                  "scored_at": "2025-01-06T12:00:00Z",
+                  "late_probability": 0.68,
+                  "alert_threshold": 0.55,
+                  "alert": true,
+                  "data_source": "synthetic"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "New score",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Prediction"
+                },
+                "example": {
+                  "order_id": "ord-1",
+                  "model_version": "example-version",
+                  "scored_at": "2025-01-06T12:00:00Z",
+                  "late_probability": 0.68,
+                  "alert_threshold": 0.55,
+                  "alert": true,
+                  "data_source": "synthetic"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Malformed request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Unknown order or explicit model version",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Order is closed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Body size exceeds limit",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Invalid placement snapshot",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The serving model is missing or the selected artifact cannot be used",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The host or browser origin is outside the local server address",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "A nonempty request body must use application/json",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/analytics/performance": {
+      "get": {
+        "summary": "Measure delivery performance",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "group_by",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "none",
+              "enum": [
+                "none",
+                "day",
+                "hour",
+                "zone",
+                "restaurant",
+                "distance_band"
+              ]
+            }
+          },
+          {
+            "name": "timezone",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "UTC"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Placement cohort metrics",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PerformanceResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid query parameters",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The host or browser origin is outside the local server address",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/analytics/delay-drivers": {
+      "get": {
+        "summary": "Compare stages for on-time and late orders",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          {
+            "name": "group_by",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "none",
+              "enum": [
+                "none",
+                "hour",
+                "zone",
+                "restaurant",
+                "distance_band"
+              ]
+            }
+          },
+          {
+            "name": "timezone",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "UTC"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Placement cohort metrics",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DriverResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid query parameters",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The host or browser origin is outside the local server address",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ]
+      },
+      "Order": {
+        "type": "object",
+        "properties": {
+          "order_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "placed_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "original_promised_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "restaurant_id": {
+            "type": "string",
+            "minLength": 1,
+            "nullable": true
+          },
+          "zone_id": {
+            "type": "string",
+            "minLength": 1,
+            "nullable": true
+          },
+          "estimated_distance_m": {
+            "type": "integer",
+            "minimum": 0,
+            "nullable": true
+          },
+          "status": {
+            "enum": [
+              "open",
+              "delivered",
+              "cancelled"
+            ],
+            "type": "string"
+          },
+          "ready_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "picked_up_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "delivered_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "source_updated_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "order_id",
+          "placed_at",
+          "original_promised_at",
+          "status",
+          "source_updated_at"
+        ]
+      },
+      "Batch": {
+        "type": "object",
+        "properties": {
+          "batch_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "orders": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Order"
+            }
+          }
+        },
+        "required": [
+          "batch_id",
+          "orders"
+        ]
+      },
+      "Rejection": {
+        "type": "object",
+        "properties": {
+          "row_index": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "order_id": {
+            "type": "string",
+            "nullable": true
+          },
+          "reason_code": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "row_index",
+          "order_id",
+          "reason_code"
+        ]
+      },
+      "BatchReceipt": {
+        "type": "object",
+        "properties": {
+          "batch_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "inserted": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "updated": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "unchanged": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "rejected": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "rejections": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Rejection"
+            }
+          }
+        },
+        "required": [
+          "batch_id",
+          "inserted",
+          "updated",
+          "unchanged",
+          "rejected",
+          "rejections"
+        ]
+      },
+      "Prediction": {
+        "type": "object",
+        "properties": {
+          "order_id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "model_version": {
+            "type": "string",
+            "minLength": 1
+          },
+          "scored_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "late_probability": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "alert_threshold": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "alert": {
+            "type": "boolean"
+          },
+          "data_source": {
+            "$ref": "#/components/schemas/DataSource"
+          }
+        },
+        "required": [
+          "order_id",
+          "model_version",
+          "scored_at",
+          "late_probability",
+          "alert_threshold",
+          "alert",
+          "data_source"
+        ]
+      },
+      "DataSource": {
+        "type": "string",
+        "enum": [
+          "synthetic",
+          "mixed",
+          "unspecified"
+        ],
+        "description": "Current database-level provenance. A retrieved prediction retains its stored score and threshold even if the database provenance changes."
+      },
+      "Metrics": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "eligible": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "open": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "cancelled": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "excluded_delivered": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "on_time": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "late": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "on_time_rate": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1,
+            "nullable": true
+          },
+          "late_rate": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1,
+            "nullable": true
+          },
+          "median_delivery_minutes": {
+            "type": "number",
+            "nullable": true
+          },
+          "p90_delivery_minutes": {
+            "type": "number",
+            "nullable": true
+          },
+          "median_minutes_late": {
+            "type": "number",
+            "nullable": true
+          },
+          "low_volume": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "total",
+          "eligible",
+          "open",
+          "cancelled",
+          "excluded_delivered",
+          "on_time",
+          "late",
+          "on_time_rate",
+          "late_rate",
+          "median_delivery_minutes",
+          "p90_delivery_minutes",
+          "median_minutes_late",
+          "low_volume"
+        ]
+      },
+      "Stage": {
+        "type": "object",
+        "properties": {
+          "valid_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "eligible_count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "coverage": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1,
+            "nullable": true
+          },
+          "median_minutes": {
+            "type": "number",
+            "nullable": true
+          }
+        },
+        "required": [
+          "valid_count",
+          "eligible_count",
+          "coverage",
+          "median_minutes"
+        ]
+      },
+      "Stages": {
+        "type": "object",
+        "properties": {
+          "preparation_minutes": {
+            "$ref": "#/components/schemas/Stage"
+          },
+          "pickup_wait_minutes": {
+            "$ref": "#/components/schemas/Stage"
+          },
+          "travel_minutes": {
+            "$ref": "#/components/schemas/Stage"
+          }
+        },
+        "required": [
+          "preparation_minutes",
+          "pickup_wait_minutes",
+          "travel_minutes"
+        ]
+      },
+      "DriverMetrics": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Metrics"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "stages": {
+                "type": "object",
+                "properties": {
+                  "on_time": {
+                    "$ref": "#/components/schemas/Stages"
+                  },
+                  "late": {
+                    "$ref": "#/components/schemas/Stages"
+                  }
+                },
+                "required": [
+                  "on_time",
+                  "late"
+                ]
+              }
+            },
+            "required": [
+              "stages"
+            ]
+          }
+        ]
+      },
+      "PerformanceResponse": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "to": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "timezone": {
+            "type": "string"
+          },
+          "group_by": {
+            "type": "string"
+          },
+          "data_source": {
+            "$ref": "#/components/schemas/DataSource"
+          },
+          "overall": {
+            "$ref": "#/components/schemas/Metrics"
+          },
+          "groups": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Metrics"
+            }
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "timezone",
+          "group_by",
+          "data_source",
+          "overall",
+          "groups"
+        ]
+      },
+      "DriverResponse": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "to": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "timezone": {
+            "type": "string"
+          },
+          "group_by": {
+            "type": "string"
+          },
+          "data_source": {
+            "$ref": "#/components/schemas/DataSource"
+          },
+          "overall": {
+            "$ref": "#/components/schemas/DriverMetrics"
+          },
+          "groups": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/DriverMetrics"
+            }
+          }
+        },
+        "required": [
+          "from",
+          "to",
+          "timezone",
+          "group_by",
+          "data_source",
+          "overall",
+          "groups"
+        ]
+      }
+    }
+  }
+}

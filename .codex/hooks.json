@@ -1,0 +1,28 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python -c \"from pathlib import Path; import runpy, subprocess; root = subprocess.check_output(['git', 'rev-parse', '--show-toplevel'], text=True).strip(); runpy.run_path(str(Path(root, '.codex/hooks/delivery.py')), run_name='__main__')\"",
+            "timeout": 10,
+            "statusMessage": "Loading delivery workflows"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python -c \"from pathlib import Path; import runpy, subprocess; root = subprocess.check_output(['git', 'rev-parse', '--show-toplevel'], text=True).strip(); runpy.run_path(str(Path(root, '.codex/hooks/delivery.py')), run_name='__main__')\"",
+            "timeout": 10,
+            "statusMessage": "Checking Git diff whitespace"
+          }
+        ]
+      }
+    ]
+  }
+}
